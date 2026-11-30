@@ -1278,6 +1278,11 @@ input, select, textarea { scroll-margin-top: 112px; scroll-margin-bottom: 24px; 
 .tip-b { flex: 1; min-width: 0; }
 .tip-t { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.35; }
 .tip-d { margin: 6px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+/* 2.13.0: «Небезпечні міфи» — номер червоний, «Насправді:» виділено */
+.tip.myth .tip-n { background: var(--danger-bg); color: var(--danger); }
+.tip.myth.top { border-color: var(--danger-line); }
+.tip-dl { color: var(--text); font-weight: 650; }
+.myth-truth b { font-weight: 750; }
 .tip-s { margin: 8px 0 0; color: var(--text-2); font-size: 13px; line-height: 1.5; }
 .tip-s a { color: var(--text-2); text-underline-offset: 2px; }
 .tip-more { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; font-size: 14px; }

@@ -68,17 +68,36 @@ export interface Solution {
   vulnerableRisk?: string;
 }
 
-export interface Myth {
+/** Небезпечний міф (2.13.0): коротка правда, «чому небезпечно», що робити замість, «Цікаво знати». */
+export interface MythEntry {
   id: string;
-  need: Need;
+  /** Потреба головного екрана; без неї міф є лише в добірці «Небезпечні міфи». */
+  need?: Need;
+  /** Тема в добірці (MythGroup з myths.js). */
+  g: string;
+  /** Головний міф своєї теми. */
+  top?: boolean;
   myth: true;
   risk: 'danger';
   title: string;
+  /** «Насправді: …» — з малої літери, з крапкою в кінці. */
+  truth: string;
   why: string;
   physics?: string;
+  /** Що робити замість: кроки. */
+  how: string[];
+  warn?: string[];
+  fact?: string;
+  /** Ключ TIP_GO — перехід до порад чи розділу. */
+  go?: string;
   instead: string[];
   sources: string[];
   tags: string[];
+}
+
+/** Міф, прив’язаний до потреби: є на екрані потреби, у пошуку й підборі. */
+export interface Myth extends MythEntry {
+  need: Need;
 }
 
 export interface ReserveItem {

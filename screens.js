@@ -3,7 +3,7 @@
 
 import * as store from './store.js';
 import { PLACES, LIMITS, DURATIONS, BUDGETS, EQUIP, UTILITIES, RESERVE_CATS, RESERVE_CATALOG, SOURCES, NEEDS } from './data.js';
-import { MYTHS } from './solutions.js';
+import { MYTH_LIST, MYTH_GROUPS } from './myths.js';
 import { reserveInsight } from './engine.js';
 import { RULES, SYMPTOMS, EMERGENCY, RISK_LEVELS, stateAlerts } from './safety.js';
 import { AID_PRINCIPLES } from './aid.js';
@@ -14,7 +14,7 @@ import { readyHtml } from './shelterui.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
 
-const VERSION = '2.12.0';
+const VERSION = '2.13.0';
 
 /* ───────────── Допоміжні ───────────── */
 
@@ -639,7 +639,8 @@ function safetyView() {
     <h2 class="h2">Ніколи не робіть</h2>
     <ul class="rules">${RULES.map((r) => `<li class="rule-i ${r.level}">${icon(r.level === 'danger' ? 'i-alert' : 'i-warn')}<span>${esc(r.text)}</span></li>`).join('')}</ul>
     <h2 class="h2">Небезпечні міфи</h2>
-    <div class="list">${MYTHS.map((m) => `<a class="card item myth" href="#/s/${m.id}"><h3>${esc(m.title)}</h3><p class="muted">${esc(NEEDS[m.need].label)} · чому ні</p></a>`).join('')}</div>
+    <div class="rows"><a class="row" href="#/tips/myths">${icon('i-alert')}<span>Усі ${MYTH_LIST.length} ${plural(MYTH_LIST.length, 'розвінчання', 'розвінчання', 'розвінчань')}: чому небезпечно й що робити замість</span>${icon('i-chev', 'end')}</a></div>
+    <div class="list">${MYTH_LIST.filter((m) => m.top).map((m) => `<a class="card item myth" href="#/s/${m.id}"><h3>${esc(m.title)}</h3><p class="muted">${esc(MYTH_GROUPS[/** @type {import('./myths.js').MythGroup} */ (m.g)].label)} · чому ні</p></a>`).join('')}</div>
     <h2 class="h2">Рівні попереджень</h2>
     ${note('info', '', 'Корисне уточнення або порада.')}
     ${note('caution', '', 'Можна, але лише з дотриманням усіх умов безпеки.')}

@@ -20,7 +20,8 @@ import { haveScreens } from './haveui.js';
 import { simScreens } from './simui.js';
 import { masterScreens } from './masterui.js';
 import { tipsScreens } from './tipsui.js';
-import { TIPS, TIPS_LABEL } from './tips.js';
+import { TIPS, TIPS_LABEL, TIP_GO } from './tips.js';
+import { MYTH_LIST, MYTH_GROUPS } from './myths.js';
 import './tools.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
@@ -65,7 +66,7 @@ const ROUTES = [
   [/^\/72$/, () => simScreens.sim()],
   [/^\/master$/, (_m, q) => masterScreens.list(q)],
   [/^\/master\/([\w-]+)$/, (m) => masterScreens.lesson(m[1])],
-  [/^\/tips\/(heat|energy|shelter|food|water|hygiene)$/, (m, q) => tipsScreens[/** @type {'heat'|'energy'|'shelter'|'food'|'water'|'hygiene'} */ (m[1])](q)],
+  [/^\/tips\/(heat|energy|shelter|food|water|hygiene|myths)$/, (m, q) => tipsScreens[/** @type {'heat'|'energy'|'shelter'|'food'|'water'|'hygiene'|'myths'} */ (m[1])](q)],
   [/^\/res$/, () => screens.resources()],
   [/^\/reserve$/, () => screens.reserve()],
   [/^\/state$/, () => screens.state()],
@@ -422,20 +423,28 @@ function stepsStatus(n, total) {
   return `Виконано ${n} з ${total}. Так тримати!`;
 }
 
-/** @param {import('./types').Myth} m @returns {View} */
+/** Картка міфу (2.13.0): правда, чому небезпечно, «Цікаво знати», що робити замість, безпечні рішення й джерела. @param {import('./types').MythEntry} m @returns {View} */
 function viewMyth(m) {
+  const alts = m.instead.map((id) => BY_ID.get(id)).filter(Boolean);
+  const go = m.go ? TIP_GO[m.go] : null;
+  const n = MYTH_LIST.length;
   return {
     title: m.title,
     tab: '',
     html: `<div class="ph">
       <button class="back" type="button" data-act="back" aria-label="Назад">${icon('i-back')}<span>Назад</span></button>
-      <div class="badges">${riskBadge('danger')}</div>
+      <div class="badges">${riskBadge('danger')}<span class="badge plain">${esc(MYTH_GROUPS[/** @type {import('./myths.js').MythGroup} */ (m.g)]?.label || '')}</span></div>
       <h1 tabindex="-1">${esc(m.title)}</h1>
     </div>
-    ${note('danger', 'Не робіть цього', m.why)}
+    ${m.truth ? `<p class="lead myth-truth"><b>Насправді:</b> ${esc(m.truth)}</p>` : ''}
+    ${note('danger', 'Чому так не можна', m.why)}
+    ${m.fact ? `<aside class="tip-fact"><h3 class="tip-h tip-hf">${icon('i-bulb')}<span>Цікаво знати</span></h3><p>${esc(m.fact)}</p></aside>` : ''}
     ${m.physics ? `<section class="sec"><h2>Фізика</h2><p>${esc(m.physics)}</p></section>` : ''}
-    <section class="sec"><h2>Що робити замість</h2>${m.instead.map((id) => BY_ID.get(id)).filter(Boolean).map((s) => s ? `<a class="card mini" href="#/s/${s.id}"><span class="mini-t">${esc(s.title)}</span><span class="muted">${esc(s.result)}</span>${icon('i-chev', 'end')}</a>` : '').join('')}</section>
-    <section class="sec"><h2>Джерела</h2>${sourcesList(m.sources)}</section>`,
+    ${m.how?.length ? `<section class="sec"><h2>Що робити замість</h2><ol class="tip-how">${m.how.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>` : ''}
+    ${m.warn?.length ? `<section class="sec"><h2>Обережно</h2><ul class="tip-warn">${m.warn.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+    ${alts.length || go ? `<section class="sec"><h2>Безпечні рішення</h2>${alts.map((s) => s ? `<a class="card mini" href="#/s/${s.id}"><span class="mini-t">${esc(s.title)}</span><span class="muted">${esc(s.result)}</span>${icon('i-chev', 'end')}</a>` : '').join('')}${go && m.go ? `<a class="card mini" href="${esc(m.go)}"><span class="mini-t">${esc(go.t)}</span>${icon('i-chev', 'end')}</a>` : ''}</section>` : ''}
+    <section class="sec"><h2>Джерела</h2>${sourcesList(m.sources)}</section>
+    <div class="rows"><a class="row" href="#/tips/myths">${icon('i-alert')}<span>Усі небезпечні міфи: ${n} ${plural(n, 'розвінчання', 'розвінчання', 'розвінчань')}</span>${icon('i-chev', 'end')}</a></div>`,
   };
 }
 

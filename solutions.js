@@ -5,6 +5,9 @@
 
 /** @typedef {import('./types').Solution} Solution */
 /** @typedef {import('./types').Myth} Myth */
+/** @typedef {import('./types').MythEntry} MythEntry */
+
+import { MYTH_LIST } from './myths.js';
 
 const ALL = /** @type {import('./types').Season[]} */ (['winter', 'spring', 'summer', 'autumn']);
 const COLD = /** @type {import('./types').Season[]} */ (['winter', 'autumn', 'spring']);
@@ -1512,80 +1515,15 @@ export const SOLUTIONS = [
   },
 ];
 
-/** Небезпечні «лайфхаки». Ніколи не рекомендуються — лише пояснюють, чому ні. */
+/** Небезпечні «лайфхаки» з потребою: є на екранах потреб, у пошуку й підборі. Повний список із 40 міфів — MYTH_LIST у myths.js (2.13.0). */
 /** @type {Myth[]} */
-export const MYTHS = [
-  {
-    id: 'myth-gas-stove', need: 'heat', myth: true, risk: 'danger',
-    title: 'Обігрівати житло газовою плитою чи духовкою',
-    why: 'Плита й духовка не відводять продукти згоряння в димар. За тривалої роботи в приміщенні накопичується чадний газ — без кольору й запаху. CDC і МОЗ прямо застерігають: не обігрівайте житло газовою плитою чи духовкою.',
-    instead: ['heat-room', 'heat-layers'], sources: ['cdcCO', 'mohCO'],
-    tags: ['газова плита', 'духовка', 'обігрів газом', 'конфорки'],
-  },
-  {
-    id: 'myth-generator', need: 'energy', myth: true, risk: 'danger',
-    title: 'Генератор у квартирі, на балконі, в під’їзді, гаражі чи підвалі',
-    why: 'Двигун генератора виділяє чадний газ, який потрапляє в житло навіть із балкона чи з відчиненого гаража. МОЗ і ДСНС: лише на відкритому повітрі, щонайменше 6 м від вікон, дверей і гаражів; CDC — понад 20 футів (≈6 м) від вікон, дверей і вентиляції.',
-    instead: ['energy-station', 'energy-usb'], sources: ['mohGen', 'cdcOutageCO', 'cdcCO'],
-    tags: ['генератор', 'балкон', 'гараж', 'підвал', 'бензин'],
-  },
-  {
-    id: 'myth-grill', need: 'heat', myth: true, risk: 'danger',
-    title: 'Мангал, вугілля, гриль чи піч без димоходу в приміщенні',
-    why: 'Вугілля, що тліє, виділяє дуже багато чадного газу. CDC: ніколи не спалюйте вугілля в приміщенні й не користуйтеся грилем у житлі, наметі чи гаражі — навіть із відчиненими вікнами.',
-    instead: ['heat-room', 'heat-canopy'], sources: ['cdcCO', 'cdcOutageCO'],
-    tags: ['мангал', 'вугілля', 'гриль', 'буржуйка', 'жаровня'],
-  },
-  {
-    id: 'myth-candle-heater', need: 'heat', myth: true, risk: 'danger',
-    title: '«Обігрівач» зі свічок і глиняних вазонів',
-    why: 'Вазон не додає тепла — лише перерозподіляє те, що дають свічки. Чайна свічка виділяє кілька десятків ват — менше, ніж одна людина в спокої (≈100 Вт). Натомість є ризик пожежі, кіптяви й неповного згоряння.',
-    physics: 'Закон збереження енергії: глиняний горщик не може віддати більше тепла, ніж згоріло парафіну.',
-    instead: ['heat-canopy', 'heat-bottle'], sources: ['dsns'],
-    tags: ['свічки', 'вазон', 'горщик', 'лайфхак', 'обігрівач зі свічок'],
-  },
-  {
-    id: 'myth-car-garage', need: 'energy', myth: true, risk: 'danger',
-    title: 'Прогрівати авто чи заряджатися від нього в гаражі',
-    why: 'Навіть із відчиненими воротами вихлоп накопичується в гаражі й потрапляє в житло (CDC). Взимку заметена вихлопна труба спричиняє отруєння просто в салоні.',
-    instead: ['energy-car', 'energy-usb'], sources: ['cdcCO', 'carWinter'],
-    tags: ['гараж', 'авто', 'вихлоп', 'прогрів'],
-  },
-  {
-    id: 'myth-boil-chem', need: 'water', myth: true, risk: 'danger',
-    title: '«Прокип’ятимо — і можна пити будь-яку воду»',
-    why: 'Кип’ятіння знищує мікроби, але не прибирає хімічні речовини, пальне, важкі метали й радіоактивні частинки (Ready.gov). Частина води випаровується, і концентрація шкідливих речовин навіть зростає.',
-    instead: ['water-boil', 'water-filter'], sources: ['readyWater', 'cdcWater'],
-    tags: ['кип’ятіння', 'хімія', 'радіація', 'забруднена вода'],
-  },
-  {
-    id: 'myth-smell-food', need: 'food', myth: true, risk: 'danger',
-    title: '«Пахне нормально — значить, їсти можна»',
-    why: 'Збудники харчових отруєнь часто не змінюють ні запаху, ні вигляду їжі. CDC: ніколи не куштуйте їжу, щоб перевірити; сумніваєтеся — викиньте.',
-    instead: ['food-storage', 'food-nocook'], sources: ['cdcFood', 'usdaDanger'],
-    tags: ['запах', 'зіпсовано', 'отруєння', 'холодильник'],
-  },
-  {
-    id: 'myth-seal-vents', need: 'heat', myth: true, risk: 'danger',
-    title: 'Закрити всі вентиляційні отвори, щоб «тримати тепло»',
-    why: 'Там, де є газові прилади, перекрита вентиляція — пряма дорога до отруєння чадним газом (CDC). Без провітрювання накопичуються волога й вуглекислий газ, з’являється пліснява (EPA).',
-    instead: ['heat-drafts', 'heat-room'], sources: ['cdcCO', 'epaMoldGuide'],
-    tags: ['вентиляція', 'заклеїти', 'герметизація', 'витяжка'],
-  },
-  {
-    id: 'myth-diy-heater', need: 'heat', myth: true, risk: 'danger',
-    title: 'Саморобні обігрівачі, «жучки» замість запобіжників, перевантажені подовжувачі',
-    why: 'Саморобні нагрівачі й обхід захисту — часта причина пожеж і уражень струмом. Потужний прилад у розетці чи подовжувачі, не розрахованих на такий струм, перегріває контакти.',
-    instead: ['heat-electric', 'energy-station'], sources: ['dsns'],
-    tags: ['саморобний обігрівач', 'жучок', 'запобіжник', 'подовжувач', 'спіраль'],
-  },
-];
+export const MYTHS = /** @type {Myth[]} */ (MYTH_LIST.filter((m) => m.need));
 
 /** Швидкий доступ за id */
 /** @type {Map<string, Solution>} */
 export const BY_ID = new Map(SOLUTIONS.map((s) => [s.id, s]));
-/** @type {Map<string, Myth>} */
-export const MYTH_BY_ID = new Map(MYTHS.map((m) => [m.id, m]));
+/** Усі міфи, зокрема без потреби, — щоб відкривалася картка #/s/… @type {Map<string, MythEntry>} */
+export const MYTH_BY_ID = new Map(MYTH_LIST.map((m) => [m.id, m]));
 
 /** @param {string} id */
 export function findAny(id) {

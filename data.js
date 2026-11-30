@@ -578,6 +578,8 @@ export const SOURCES = {
   hcMouldGuide: { org: 'Міністерство охорони здоров’я Канади', title: 'Вологість і пліснява в домі: як із ними впоратися', url: 'https://www.canada.ca/en/health-canada/services/publications/healthy-living/addressing-moisture-mould-your-home.html' },
   epaMoldSlides: { org: 'EPA', title: 'Пліснява: ілюстрований огляд', url: 'https://epa.gov/mold/mold-information-slideshow' },
   dshsBleach: { org: 'Департамент охорони здоров’я Техасу', title: 'Як безпечно користуватися відбілювачем', url: 'https://www.dshs.texas.gov/sites/default/files/epitox/hat/docs/BleachFlyer.pdf' },
+  // ── 2.13.0: «Небезпечні міфи» — 40 розвінчань ──
+  epaBurn: { org: 'EPA', title: 'Діоксини від спалювання сміття на подвір’ї', url: 'https://www.epa.gov/dioxin/dioxins-produced-backyard-burning' },
   mdnPwa: { org: 'MDN', title: 'Прогресивні вебзастосунки (PWA)', url: 'https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/' },
   ghPages: { org: 'GitHub Docs', title: 'GitHub Pages', url: 'https://docs.github.com/en/pages/' },
 };
