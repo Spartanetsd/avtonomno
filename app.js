@@ -62,7 +62,7 @@ const ROUTES = [
   [/^\/share$/, () => shelterScreens.share()],
   [/^\/aid$/, () => aidScreens.aid()],
   [/^\/have$/, () => haveScreens.list()],
-  [/^\/have\/(insulate|keepwarm|light|water|sanitation|repair)$/, (m) => haveScreens.problem(m[1])],
+  [/^\/have\/(insulate|keepwarm|light|water|sanitation|repair|cook|fridge|charge|wash|safe)$/, (m) => haveScreens.problem(m[1])],
   [/^\/72$/, () => simScreens.sim()],
   [/^\/master$/, (_m, q) => masterScreens.list(q)],
   [/^\/master\/([\w-]+)$/, (m) => masterScreens.lesson(m[1])],
@@ -235,7 +235,7 @@ function firstSentence(t) {
 /* ───────────── Швидке рішення ───────────── */
 
 /** Яка проблема «Що маю» відповідає потребі. @type {Partial<Record<import('./types').Need, string>>} */
-const HAVE_FOR = { heat: 'keepwarm', water: 'water', energy: 'light', hygiene: 'sanitation' };
+const HAVE_FOR = { heat: 'keepwarm', food: 'cook', water: 'water', energy: 'light', hygiene: 'sanitation' };
 
 const MODES = [
   { v: '5', label: 'Є 5 хвилин' },

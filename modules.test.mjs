@@ -7,7 +7,8 @@ import { simulate, cleanSim, simDefaults, sourceCalc, waterCalc, remainingAt, st
 import { DIRS, DIR_ORDER, LESSONS, lessonsOf } from './master.js';
 import { ACTIONS, applies } from './simacts.js';
 import { SOURCES } from './data.js';
-import { BY_ID, MYTHS } from './solutions.js';
+import { BY_ID } from './solutions.js';
+import { MYTH_LIST } from './myths.js';
 import { buildContext, recommend, has } from './engine.js';
 import { defaults, cleanData, migrate, exportData, importData, SCHEMA } from './store.js';
 
@@ -17,8 +18,8 @@ const ids = (r) => r.variants.map((v) => v.id);
 
 /* ───────────── Що маю ───────────── */
 
-test('що маю: шість перевірених сценаріїв, щонайменше по три рецепти, усі джерела існують', () => {
-  assert.deepEqual(PROB_ORDER, ['insulate', 'keepwarm', 'light', 'water', 'sanitation', 'repair']);
+test('що маю: одинадцять перевірених проблем, щонайменше по три рецепти, усі джерела існують', () => {
+  assert.deepEqual(PROB_ORDER, ['insulate', 'keepwarm', 'light', 'water', 'sanitation', 'repair', 'cook', 'fridge', 'charge', 'wash', 'safe']);
   for (const p of PROB_ORDER) assert.ok(RECIPES.filter((r) => r.prob === p).length >= 3, p);
   for (const r of RECIPES) {
     assert.ok(r.src.length, r.id);
@@ -27,7 +28,7 @@ test('що маю: шість перевірених сценаріїв, щон�
     assert.ok(r.safe.length > 20 && r.result.length > 10, r.id);
   }
   for (const p of Object.values(PROBLEMS)) for (const b of p.banned) {
-    if ('myth' in b) assert.ok(MYTHS.some((m) => m.id === b.myth), b.myth);
+    if ('myth' in b) assert.ok(MYTH_LIST.some((m) => m.id === b.myth), b.myth);
     else for (const k of b.src) assert.ok(SOURCES[k], k);
   }
 });
