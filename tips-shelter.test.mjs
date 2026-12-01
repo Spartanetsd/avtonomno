@@ -58,10 +58,10 @@ test('2.9.0: джерела, рішення, уроки, розділи й ін�
   }
   for (const t of T.filter((x) => x.top)) assert.ok(t.sol || t.ls || t.go || t.tool, `${t.id}: головна порада без переходу`);
   assert.ok(new Set(T.flatMap((t) => t.src)).size >= 45, 'джерел замало');
-  // Кожен розділ із TIP_GO справді використовується якоюсь добіркою, а посилання ведуть у застосунок (2.10.0 додала «Їжу», 2.11.0 — «Воду»)
+  // Кожен розділ із TIP_GO справді використовується якоюсь добіркою, а посилання ведуть у застосунок (2.10.0 додала «Їжу», 2.11.0 — «Воду», 2.15.0 — калькулятор батарей для «Спеки»)
   const used = new Set(Object.values(TIP_SETS).flatMap((x) => x.list).map((t) => t.go).filter(Boolean));
   for (const href of Object.keys(TIP_GO)) {
-    assert.match(href, /^#\/(shelter|prep|bag|sheet|aid|have\/(repair|water|sanitation)|calc\/(heat|water)|tips\/energy\?g=(net|phone|gen|bank)|tips\/heat\?g=safe|tips\/water\?g=(treat|pipes)|tips\/food\?g=(toss|stove|flame|baby)|tips\/hygiene\?g=disinf|tips\/shelter\?g=(alarm|house|after))$/, href);
+    assert.match(href, /^#\/(shelter|prep|bag|sheet|aid|have\/(repair|water|sanitation)|calc\/(heat|water|battery)|tips\/energy\?g=(net|phone|gen|bank)|tips\/heat\?g=safe|tips\/water\?g=(treat|pipes)|tips\/food\?g=(toss|stove|flame|baby)|tips\/hygiene\?g=disinf|tips\/shelter\?g=(alarm|house|after))$/, href);
     assert.ok(used.has(href), `розділ ${href} ніде не використано`);
   }
   // Перша допомога — лише посиланням на розділ за наказом МОЗ № 441

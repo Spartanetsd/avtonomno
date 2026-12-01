@@ -13,11 +13,11 @@ import { TOOL_ICON, TOOL_LABEL } from './shelterui.js';
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
 /** @typedef {import('./tips.js').Tip} Tip */
 /** @typedef {import('./tips.js').TipGroup} TipGroup */
-/** @typedef {'heat'|'energy'|'shelter'|'food'|'water'|'hygiene'|'myths'} TipNeed */
+/** @typedef {'heat'|'energy'|'shelter'|'food'|'water'|'hygiene'|'cool'|'myths'} TipNeed */
 /** @typedef {'top'|TipGroup|null} Sel */
 
 /** Пошуковий запит кожної добірки зберігається між переходами в межах сесії. @type {Record<TipNeed, string>} */
-const st = { heat: '', energy: '', shelter: '', food: '', water: '', hygiene: '', myths: '' };
+const st = { heat: '', energy: '', shelter: '', food: '', water: '', hygiene: '', cool: '', myths: '' };
 
 /** Добірка, до якої належить пункт, — щоб узяти її підписи (порада чи міф). */
 const SET_OF = new Map(Object.values(TIP_SETS).flatMap((set) => set.list.map((t) => [t.id, set])));
@@ -212,4 +212,4 @@ function makeView(need) {
   };
 }
 
-export const tipsScreens = { heat: makeView('heat'), energy: makeView('energy'), shelter: makeView('shelter'), food: makeView('food'), water: makeView('water'), hygiene: makeView('hygiene'), myths: makeView('myths') };
+export const tipsScreens = { heat: makeView('heat'), energy: makeView('energy'), shelter: makeView('shelter'), food: makeView('food'), water: makeView('water'), hygiene: makeView('hygiene'), cool: makeView('cool'), myths: makeView('myths') };

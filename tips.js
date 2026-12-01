@@ -8,10 +8,11 @@ import { TIPS_SHELTER, SHELTER_GROUPS, SHELTER_GROUP_ORDER } from './tips-shelte
 import { TIPS_FOOD, FOOD_GROUPS, FOOD_GROUP_ORDER } from './tips-food.js';
 import { TIPS_WATER, WATER_GROUPS, WATER_GROUP_ORDER } from './tips-water.js';
 import { TIPS_HYGIENE, HYGIENE_GROUPS, HYGIENE_GROUP_ORDER } from './tips-hygiene.js';
+import { TIPS_COOL, COOL_GROUPS, COOL_GROUP_ORDER } from './tips-cool.js';
 import { MYTH_LIST, MYTH_GROUPS, MYTH_GROUP_ORDER } from './myths.js';
 
 /** @typedef {'cloth'|'parts'|'sleep'|'room'|'drafts'|'heat'|'body'|'care'|'safe'|'help'|'out'} HeatGroup */
-/** @typedef {HeatGroup|import('./tips-energy.js').EnergyGroup|import('./tips-shelter.js').ShelterGroup|import('./tips-food.js').FoodGroup|import('./tips-water.js').WaterGroup|import('./tips-hygiene.js').HygieneGroup|import('./myths.js').MythGroup} TipGroup */
+/** @typedef {HeatGroup|import('./tips-energy.js').EnergyGroup|import('./tips-shelter.js').ShelterGroup|import('./tips-food.js').FoodGroup|import('./tips-water.js').WaterGroup|import('./tips-hygiene.js').HygieneGroup|import('./tips-cool.js').CoolGroup|import('./myths.js').MythGroup} TipGroup */
 /**
  * @typedef {object} Tip
  * @property {string} id
@@ -677,12 +678,12 @@ export const TIPS_MYTHS = MYTH_LIST.map((m) => /** @type {Tip} */ ({
   ...(m.warn ? { warn: m.warn } : {}), ...(m.fact ? { fact: m.fact } : {}), ...(m.instead[0] ? { sol: m.instead[0] } : {}), ...(m.go ? { go: m.go } : {}), ...(m.top ? { top: true } : {}),
 }));
 
-export const TIPS = /** @type {Partial<Record<import('./types').Need, Tip[]>>} */ ({ heat: TIPS_HEAT, energy: TIPS_ENERGY, food: TIPS_FOOD, water: TIPS_WATER, hygiene: TIPS_HYGIENE });
+export const TIPS = /** @type {Partial<Record<import('./types').Need, Tip[]>>} */ ({ heat: TIPS_HEAT, energy: TIPS_ENERGY, food: TIPS_FOOD, water: TIPS_WATER, hygiene: TIPS_HYGIENE, cool: TIPS_COOL });
 /** Як назвати добірку в посиланні: «100 перевірених порад, як зігрітися». */
-export const TIPS_LABEL = /** @type {Partial<Record<import('./types').Need, string>>} */ ({ heat: 'як зігрітися', energy: 'як пережити блекаут', food: 'як зберегти й приготувати їжу без світла', water: 'як запасти, знезаразити й зберегти воду', hygiene: 'як дбати про чистоту й здоров’я без води' });
+export const TIPS_LABEL = /** @type {Partial<Record<import('./types').Need, string>>} */ ({ heat: 'як зігрітися', energy: 'як пережити блекаут', food: 'як зберегти й приготувати їжу без світла', water: 'як запасти, знезаразити й зберегти воду', hygiene: 'як дбати про чистоту й здоров’я без води', cool: 'як пережити спеку й не перегрітися' });
 
 /** Назви груп усіх добірок разом — для пошуку (id груп не перетинаються). */
-export const ALL_TIP_GROUPS = /** @type {Record<TipGroup, {label:string, sub:string}>} */ ({ ...TIP_GROUPS, ...ENERGY_GROUPS, ...SHELTER_GROUPS, ...FOOD_GROUPS, ...WATER_GROUPS, ...HYGIENE_GROUPS, ...MYTH_GROUPS });
+export const ALL_TIP_GROUPS = /** @type {Record<TipGroup, {label:string, sub:string}>} */ ({ ...TIP_GROUPS, ...ENERGY_GROUPS, ...SHELTER_GROUPS, ...FOOD_GROUPS, ...WATER_GROUPS, ...HYGIENE_GROUPS, ...COOL_GROUPS, ...MYTH_GROUPS });
 
 /** Розділи застосунку, на які порада може послатися полем go: підпис і значок. */
 export const TIP_GO = /** @type {Record<string, {t:string, ic:string}>} */ ({
@@ -697,6 +698,7 @@ export const TIP_GO = /** @type {Record<string, {t:string, ic:string}>} */ ({
   '#/tips/heat?g=safe': { t: 'Чадний газ і безпечне тепло: поради «Зігрітися»', ic: 'i-shield' },
   '#/calc/heat': { t: 'Калькулятор: скільки енергії, щоб закип’ятити воду', ic: 'i-calc' },
   '#/calc/water': { t: 'Калькулятор запасу води на кілька діб', ic: 'i-drop' },
+  '#/calc/battery': { t: 'Калькулятор: на скільки вистачить павербанка чи станції', ic: 'i-battery' },
   '#/have/water': { t: 'Водний запас: рішення з наявного', ic: 'i-drop' },
   '#/have/sanitation': { t: 'Санітарія без води: рішення з наявного', ic: 'i-shield' },
   // 2.13.0: переходи з «Небезпечних міфів» до перевірених порад
@@ -719,7 +721,7 @@ export const TIP_GO = /** @type {Record<string, {t:string, ic:string}>} */ ({
  * Необов’язкові підписи (2.13.0) — для добірок, де пункт не «порада», як-от «Небезпечні міфи».
  * @typedef {{list: Tip[], order: TipGroup[], title: string, back: string, ph: string, topHint: string, unit?: [string, string, string], noun?: string, sub?: string, xh?: string, whyH?: string, howH?: string, dLabel?: string, found?: string, aria?: string, chipsAria?: string, hint?: string, cls?: string}} TipSet
  */
-/** @type {{heat: TipSet, energy: TipSet, shelter: TipSet, food: TipSet, water: TipSet, hygiene: TipSet, myths: TipSet}} */
+/** @type {{heat: TipSet, energy: TipSet, shelter: TipSet, food: TipSet, water: TipSet, hygiene: TipSet, cool: TipSet, myths: TipSet}} */
 export const TIP_SETS = {
   heat: { list: TIPS_HEAT, order: TIP_GROUP_ORDER, title: 'Як зігрітися', back: '#/need/heat', ph: 'Наприклад: штори, грілка, немовля', topHint: 'Почніть із цих десяти — вони працюють без світла й опалення.' },
   energy: { list: TIPS_ENERGY, order: ENERGY_GROUP_ORDER, title: 'Як пережити блекаут', back: '#/need/energy', ph: 'Наприклад: павербанк, ліфт', topHint: 'Почніть із цих десяти — вони найбільше допомагають, коли світла немає.' },
@@ -727,12 +729,13 @@ export const TIP_SETS = {
   food: { list: TIPS_FOOD, order: FOOD_GROUP_ORDER, title: 'Їжа без світла', back: '#/need/food', ph: 'Наприклад: термос, консерви, суміш', topHint: 'Почніть із цих десяти — вони бережуть і продукти, і здоров’я, коли світла немає.' },
   water: { list: TIPS_WATER, order: WATER_GROUP_ORDER, title: 'Вода без водогону', back: '#/need/water', ph: 'Наприклад: бойлер, бювет, сніг', topHint: 'Почніть із цих десяти — вони дають воду й бережуть від отруєння, коли водогону немає.' },
   hygiene: { list: TIPS_HYGIENE, order: HYGIENE_GROUP_ORDER, title: 'Побут і гігієна', back: '#/need/hygiene', ph: 'Наприклад: мило, відро, пліснява', topHint: 'Почніть із цих десяти — вони бережуть від кишкових і застудних інфекцій, коли води мало.' },
+  cool: { list: TIPS_COOL, order: COOL_GROUP_ORDER, title: 'Як пережити спеку', back: '#/need/cool', ph: 'Наприклад: авто, крем, пляж', topHint: 'Почніть із цих одинадцяти — по одній головній пораді з кожної теми, від штор до ознак теплового удару.' },
   myths: { list: TIPS_MYTHS, order: MYTH_GROUP_ORDER, title: 'Небезпечні міфи', back: '#/safety', ph: 'Наприклад: свічка, ліфт, сніг', topHint: 'Почніть із цих восьми — по одному головному міфу з кожної теми.', unit: ['розвінчання', 'розвінчання', 'розвінчань'], noun: 'Міф', sub: 'Кожен — з поясненням, що робити замість, і офіційним джерелом', xh: 'Чому небезпечно й що робити', whyH: 'Чому це небезпечно', howH: 'Що робити замість', dLabel: 'Насправді', found: 'Знайдено міфів', aria: 'Пошук міфів', chipsAria: 'Добірка міфів', hint: 'Під кожним міфом — «Чому небезпечно й що робити», а в більшості — ще й «Цікаво знати». Номер не змінюється.', cls: 'myths' },
 };
 
 /** Номер поради за її місцем у своєму списку. @param {Tip} tip */
 export const tipNo = (tip) => {
-  for (const list of [TIPS_HEAT, TIPS_ENERGY, TIPS_SHELTER, TIPS_FOOD, TIPS_WATER, TIPS_HYGIENE, TIPS_MYTHS]) {
+  for (const list of [TIPS_HEAT, TIPS_ENERGY, TIPS_SHELTER, TIPS_FOOD, TIPS_WATER, TIPS_HYGIENE, TIPS_COOL, TIPS_MYTHS]) {
     const i = list.indexOf(tip);
     if (i >= 0) return i + 1;
   }
