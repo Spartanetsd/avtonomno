@@ -1,14 +1,17 @@
 // @ts-check
-// Екрани добірок «Як зігрітися», «Як пережити блекаут» (по 100 порад), «Укриття й тривога» (70), «Їжа без світла» (66), «Вода без водогону» (63), «Побут і гігієна» (58) і «Небезпечні міфи» (40):
-// головні 10, групи, пошук, розгорнуті пояснення, «Цікаво знати» й джерело біля кожної поради.
-// Усі добірки — один шаблон екрана.
+// Екрани добірок «Як зігрітися», «Як пережити блекаут» (по 100 порад), «Укриття й тривога» (70), «Їжа без світла» (66), «Вода без водогону» (63), «Побут і гігієна» (58), «Як пережити спеку» (84) і «Небезпечні міфи» (40):
+// головні, групи, пошук, розгорнуті пояснення, «Цікаво знати» й джерело біля кожної поради.
+// Усі добірки — один шаблон екрана. 2.16.0: пряме посилання на пораду (?tip=), запит із загального пошуку (?q=),
+// міфи однієї теми (?need=).
 
 import { TIPS_HEAT, TIP_SETS, ALL_TIP_GROUPS, TIP_GO, tipNo } from './tips.js';
-import { SOURCES } from './data.js';
+import { SOURCES, NEEDS } from './data.js';
 import { findAny } from './solutions.js';
 import { LESSON_BY_ID } from './master.js';
 import { esc, icon, pageHead, empty, on, plural } from './ui.js';
 import { TOOL_ICON, TOOL_LABEL } from './shelterui.js';
+import { MYTH_LIST } from './myths.js';
+import { tipHref, SET_LABEL, SET_OF_TIP } from './links.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
 /** @typedef {import('./tips.js').Tip} Tip */
@@ -71,9 +74,12 @@ export function searchTips(q, list = TIPS_HEAT) {
   return list.filter((t) => words.every((w) => hay(t).includes(w)));
 }
 
+/** Міфи однієї теми (2.16.0): id міфів, коли відкрито з екрана потреби. @type {Set<string>|null} */
+let onlyIds = null;
+
 /** Добірка за фільтром. @param {TipNeed} need @param {Sel} sel */
 function picked(need, sel) {
-  const list = TIP_SETS[need].list;
+  const list = onlyIds ? TIP_SETS[need].list.filter((t) => onlyIds?.has(t.id)) : TIP_SETS[need].list;
   if (sel === 'top') return list.filter((t) => t.top);
   if (sel) return list.filter((t) => t.g === sel);
   return list;
@@ -136,8 +142,7 @@ function listBody(need, sel) {
     return `<p class="count">${esc(set.found || 'Знайдено порад')}: ${res.length}</p><ul class="tips">${res.map((t) => tipHtml(t, open(t))).join('')}</ul>`;
   }
   if (sel === 'top') return `<ul class="tips">${base.map((t) => tipHtml(t, true)).join('')}</ul>`;
-  return (sel ? [sel] : set.order).map((g) => {
-    const items = set.list.filter((t) => t.g === g);
+  return (sel ? [sel] : set.order).map((g) => ({ g, items: base.filter((t) => t.g === g) })).filter((x) => x.items.length).map(({ g, items }) => {
     const G = ALL_TIP_GROUPS[g];
     return `<section class="tip-g" aria-labelledby="tg-${g}">
       <h2 class="h2" id="tg-${g}">${esc(G.label)} <span class="muted">· ${esc(G.sub)} · ${items.length}</span></h2>
@@ -180,25 +185,35 @@ function makeView(need) {
   const set = TIP_SETS[need];
   /** @param {URLSearchParams} q @returns {View} */
   return (q) => {
-    const g = q.get('g');
+    // 2.16.0: пряме посилання на пораду — відкриваємо її групу, а саму пораду розгортаємо
+    const tipId = q.get('tip');
+    const focus = tipId ? set.list.find((t) => t.id === tipId) || null : null;
+    if (focus) st[need] = '';
+    else if (q.has('q')) st[need] = (q.get('q') || '').slice(0, 80);
+    // Міфи однієї теми — з екрана потреби
+    const mNeed = need === 'myths' ? q.get('need') : null;
+    const mList = mNeed && mNeed in NEEDS ? MYTH_LIST.filter((m) => m.need === mNeed) : [];
+    onlyIds = mList.length ? new Set(mList.map((m) => m.id)) : null;
+    const g = focus ? focus.g : q.get('g');
     const grp = /** @type {TipGroup} */ (g);
     /** @type {Sel} */
-    const sel = g === 'top' ? 'top' : g && set.order.includes(grp) ? grp : null;
+    const sel = onlyIds ? null : g === 'top' ? 'top' : g && set.order.includes(grp) ? grp : null;
     const [one, few, many] = set.unit || ['порада', 'поради', 'порад'];
     const title = `${set.title}: ${set.list.length} ${plural(set.list.length, one, few, many)}`;
+    const onlyHint = onlyIds && mNeed ? `${icon('i-alert')} Міфи теми «${esc(NEEDS[/** @type {keyof typeof NEEDS} */ (mNeed)].label)}»: ${mList.length} з ${set.list.length}. <a href="#/tips/myths">Показати всі</a>` : '';
     return {
       title,
       tab: need === 'shelter' ? 'shelter' : 'home',
       html: `${pageHead(title, set.back, set.sub || 'Кожна — з поясненням, кроками й офіційним чи університетським джерелом')}
       <div class="chips ms-chips tp-chips" role="group" aria-label="${esc(set.chipsAria || 'Добірка порад')}">
         ${chipLink(need, 'top', `Головні ${set.list.filter((t) => t.top).length}`, sel === 'top')}
-        ${chipLink(need, '', `Усі ${set.list.length}`, sel === null)}
+        ${chipLink(need, '', `Усі ${set.list.length}`, sel === null && !onlyIds)}
         ${set.order.map((x) => chipLink(need, x, ALL_TIP_GROUPS[x].label, sel === x)).join('')}
       </div>
       <div class="search">${icon('i-search')}<input id="tp-q" type="search" inputmode="search" autocomplete="off" placeholder="${esc(set.ph)}" aria-label="${esc(set.aria || 'Пошук порад')}" value="${esc(st[need])}"></div>
-      <p class="hint">${sel === 'top'
+      <p class="hint">${onlyHint || (sel === 'top'
         ? `${icon('i-star-f')} ${esc(set.topHint)}`
-        : set.hint ? `${icon('i-info')} ${esc(set.hint)}` : `${icon('i-info')} Під кожною порадою — «Чому й як зробити»${set.list.some((t) => t.fact) ? ', а в багатьох — ще й «Цікаво знати»' : ''}. Номер поради не змінюється.`}</p>
+        : set.hint ? `${icon('i-info')} ${esc(set.hint)}` : `${icon('i-info')} Під кожною порадою — «Чому й як зробити»${set.list.some((t) => t.fact) ? ', а в багатьох — ще й «Цікаво знати»' : ''}. Номер поради не змінюється.`)}</p>
       <button type="button" class="btn ghost tp-all" data-act="tips-all" aria-pressed="false">${icon('i-layers')}<span>Розгорнути всі пояснення</span></button>
       <div id="tp-out" aria-live="polite">${listBody(need, sel)}</div>`,
       after() {
@@ -207,9 +222,36 @@ function makeView(need) {
         inp?.addEventListener('input', () => { st[need] = inp.value; if (out) out.innerHTML = listBody(need, sel); syncAllBtn(); });
         out?.addEventListener('toggle', syncAllBtn, true);
         syncAllBtn();
+        if (focus) {
+          const li = document.getElementById(`tip-${tipNo(focus)}`);
+          const det = /** @type {HTMLDetailsElement|null} */ (li?.querySelector('details.tip-x') || null);
+          if (det) det.open = true;
+          li?.classList.add('flash');
+          syncAllBtn();
+          // Після того як застосунок прокрутив сторінку вгору — до самої поради
+          requestAnimationFrame(() => li?.scrollIntoView({ block: 'start' }));
+        }
       },
     };
   };
+}
+
+/**
+ * Перевірені поради з різних добірок, що ведуть до цього місця (2.16.0): спершу головні, до восьми.
+ * @param {Tip[]} list @param {string} title
+ */
+export function relTips(list, title) {
+  if (!list.length) return '';
+  const shown = [...list].sort((a, b) => Number(!!b.top) - Number(!!a.top)).slice(0, 8);
+  return `<section class="sec rel-tips"><h2>${esc(title)} <span class="muted">· ${list.length}</span></h2>
+    <ul class="tlinks">${shown.map((t) => `<li><a href="${tipHref(t.id)}"><span>${esc(t.t)}<small>${esc(SET_LABEL[SET_OF_TIP.get(t.id) || 'heat'])}</small></span>${icon('i-chev', 'end')}</a></li>`).join('')}</ul>
+  </section>`;
+}
+
+/** Рядки-посилання на групи порад для розділу (2.16.0). @param {{href:string, label:string, n:number, key:string}[]} groups @param {string} [title] */
+export function topicRows(groups, title = 'Перевірені поради') {
+  if (!groups.length) return '';
+  return `<h2 class="h2">${esc(title)}</h2><div class="rows topic-rows">${groups.map((g) => `<a class="row" href="${g.href}">${icon('i-list')}<span>${esc(g.label)} <span class="muted">· ${esc(SET_LABEL[/** @type {import('./links.js').SetKey} */ (g.key)] || '')} · ${g.n}</span></span>${icon('i-chev', 'end')}</a>`).join('')}</div>`;
 }
 
 export const tipsScreens = { heat: makeView('heat'), energy: makeView('energy'), shelter: makeView('shelter'), food: makeView('food'), water: makeView('water'), hygiene: makeView('hygiene'), cool: makeView('cool'), myths: makeView('myths') };

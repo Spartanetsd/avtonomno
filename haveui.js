@@ -6,6 +6,8 @@ import * as store from './store.js';
 import { BUDGETS, SOURCES } from './data.js';
 import { ITEMS, PROBLEMS, PROB_ORDER, HAVE_TIMES, HAVE_LIMITS, evaluate, statusText, itemsFor, paramDefaults, mergeItems } from './have.js';
 import { app, on, esc, icon, note, pageHead, seg, chip, sourcesList, bindNumField, keepInPlace, plural } from './ui.js';
+import { topicRows } from './tipsui.js';
+import { topicGroups } from './links.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
 /** @typedef {import('./have.js').HaveItem} HaveItem */
@@ -70,7 +72,8 @@ function problemView(prob) {
       <p class="hint">«Не знаю» не вважається наявним. Кількість і характеристики уточнюють розрахунок.</p>
       ${itemsFor(prob).map((k) => itemRow(k, c)).join('')}
     </section>
-    <div class="row-btns center"><button class="btn ghost" type="button" data-act="hv-reset" data-v="${prob}">${icon('i-trash')}<span>Очистити позначки й умови</span></button></div>`,
+    <div class="row-btns center"><button class="btn ghost" type="button" data-act="hv-reset" data-v="${prob}">${icon('i-trash')}<span>Очистити позначки й умови</span></button></div>
+    ${topicRows(topicGroups(`have:${prob}`))}`,
     after() { bindAll(prob, document); },
   };
 }

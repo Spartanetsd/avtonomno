@@ -11,10 +11,12 @@ import { fmt, num } from './calc.js';
 import { app, on, esc, icon, note, seg, chip, pageHead, plural, tempText, peopleList, pic, picImg, applyTheme, bindNumField, numFieldState, keepInPlace } from './ui.js';
 import { readiness, durText } from './shelter.js';
 import { readyHtml } from './shelterui.js';
+import { topicRows } from './tipsui.js';
+import { topicGroups } from './links.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
 
-const VERSION = '2.15.0';
+const VERSION = '2.16.0';
 
 /* ───────────── Допоміжні ───────────── */
 
@@ -320,6 +322,7 @@ function resourcesView() {
       <a class="row two" href="#/sheet">${icon('i-print')}<span><b>Пам’ятка для укриття</b><span class="muted">Роздрукувати для свого будинку</span></span>${icon('i-chev', 'end')}</a>
       <a class="row two" href="#/share">${icon('i-share')}<span><b>Поділитися з сусідами</b><span class="muted">QR-код застосунку на екрані</span></span>${icon('i-chev', 'end')}</a>
     </div>
+    ${topicRows(topicGroups('res'), 'Підготуватися наперед: перевірені поради')}
     <section class="card">
       <h2><label for="notes">Нотатки на випадок</label></h2>
       <textarea id="notes" rows="4" maxlength="4000" placeholder="Адреси найближчих укриттів і пункту незламності, телефони рідних, ліки, місце зустрічі…">${esc(d.notes)}</textarea>
@@ -638,6 +641,7 @@ function safetyView() {
     </details>`).join('')}
     <h2 class="h2">Ніколи не робіть</h2>
     <ul class="rules">${RULES.map((r) => `<li class="rule-i ${r.level}">${icon(r.level === 'danger' ? 'i-alert' : 'i-warn')}<span>${esc(r.text)}</span></li>`).join('')}</ul>
+    ${topicRows(topicGroups('safety'), 'Перевірені поради з безпеки')}
     <h2 class="h2">Небезпечні міфи</h2>
     <div class="rows"><a class="row" href="#/tips/myths">${icon('i-alert')}<span>Усі ${MYTH_LIST.length} ${plural(MYTH_LIST.length, 'розвінчання', 'розвінчання', 'розвінчань')}: чому небезпечно й що робити замість</span>${icon('i-chev', 'end')}</a></div>
     <div class="list">${MYTH_LIST.filter((m) => m.top).map((m) => `<a class="card item myth" href="#/s/${m.id}"><h3>${esc(m.title)}</h3><p class="muted">${esc(MYTH_GROUPS[/** @type {import('./myths.js').MythGroup} */ (m.g)].label)} · чому ні</p></a>`).join('')}</div>

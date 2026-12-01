@@ -8,6 +8,8 @@ import { battery, waterHeat, waterNeeds, energyPlan, fmt, fmtHours, daysText, K_
 import { PHYSICS, PHYSICS_BY_ID, jouleWh, faradayHours, carnotEta, fourierRelative, newtonTemp, NEWTON_VESSELS } from './physics.js';
 import { SOLUTIONS } from './solutions.js';
 import { app, on, esc, icon, note, pageHead, chip, pic, tidyNum, numFieldState, bindNumField, keepInPlace } from './ui.js';
+import { topicRows } from './tipsui.js';
+import { topicGroups } from './links.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
 /**
@@ -300,10 +302,10 @@ on({
 
 /** @param {string} id @returns {View} */
 function calcView(id) {
-  if (id === 'battery') return batteryView();
-  if (id === 'heat') return heatView();
-  if (id === 'water') return waterView();
-  return planView();
+  const v = id === 'battery' ? batteryView() : id === 'heat' ? heatView() : id === 'water' ? waterView() : planView();
+  // 2.16.0: під розрахунком — перевірені поради до теми
+  v.html += topicRows(topicGroups(`calc:${id === 'battery' || id === 'heat' || id === 'water' ? id : 'plan'}`), 'Перевірені поради до теми');
+  return v;
 }
 
 /* Акумулятор */

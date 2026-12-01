@@ -2,12 +2,15 @@
 // Екран «План відключення»: що зникло, тривалість (3 доби, тиждень, 2 тижні), часова шкала,
 // до трьох дій і ризиків на етап, чи вистачить запасів на весь план, точні розрахунки води,
 // їжі, ліків і енергії, параметри, збереження, експорт та імпорт.
+// 2.16.0: до кожного етапу — перевірені поради з добірок за тим, що зникло, з позначкою «зроблено».
 
 import * as store from './store.js';
 import { SOURCES } from './data.js';
 import { DEVICE_PRESETS, WATER_PRESETS, fmt, fmtHours } from './calc.js';
 import { STAGE_LABEL, SCENARIOS, HORIZONS, horizon, stagesFor, SOURCE_KINDS, UNIT_LABEL, simulate, remainingAt, stageForElapsed, horizonSummary, newSource, exportSim, importSim, simDefaults, cleanSim } from './sim.js';
 import { app, on, esc, icon, pageHead, seg, bindNumField, keepInPlace } from './ui.js';
+import { ALL_TIP_GROUPS } from './tips.js';
+import { stageTipPlan, tipHref, groupHref, SET_LABEL } from './links.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
 /** @typedef {import('./sim.js').SimState} SimState */
@@ -99,6 +102,7 @@ function outHtml(m, i) {
     ${stage.risks.length ? `<ul class="sim-risks">${stage.risks.map((r) => `<li class="${r.level}">${icon(LEVEL_ICON[/** @type {'info'} */ (r.level || 'info')])}<span>${esc(r.text)}</span></li>`).join('')}</ul>` : '<p class="muted">Особливих ризиків на цьому етапі не видно з ваших даних.</p>'}
     ${allSrc.length ? `<p class="hint">Джерела: ${esc(srcOrgs(allSrc))}. Посилання — у «Розрахунках».</p>` : ''}
     ${checklistHtml(m, i)}
+    ${stageTipsHtml(m, i)}
   </section>
   ${sum.length ? `<section class="card sim-sum" aria-labelledby="sim-sum-h"><h3 id="sim-sum-h">Чи вистачить на ${esc(m.horizon.long)}</h3><ul class="sim-risks">${sum.map((x) => `<li class="${x.level}">${icon(LEVEL_ICON[x.level])}<span>${esc(x.text)}</span></li>`).join('')}</ul></section>` : ''}
   ${remItems.length ? `<section class="card sim-rem" aria-labelledby="sim-rem-h"><h3 id="sim-rem-h">Що лишиться на ${esc(stage.label)}</h3><ul class="sim-reml">${remItems.join('')}</ul></section>` : ''}
@@ -132,6 +136,33 @@ function checklistHtml(m, i) {
     ${prev.length ? `<h4 class="sim-h4">Ще не зроблено з попередніх етапів · ${prev.length}</h4><ul class="sim-check">${prev.map((a) => checkItem(a, done)).join('')}</ul>` : ''}
     ${stage.allRisks.length > 3 ? `<h4 class="sim-h4">Усі ризики етапу · ${stage.allRisks.length}</h4><ul class="sim-risks">${stage.allRisks.map((r) => `<li class="${r.level}">${icon(LEVEL_ICON[/** @type {'info'} */ (r.level || 'info')])}<span>${esc(r.text)}</span></li>`).join('')}</ul>` : ''}
   </details>`;
+}
+
+/** Чи розгорнуто «Перевірені поради до етапу» — пам’ятаємо між перерахунками. */
+let tipsOpen = false;
+
+/** Поради етапу (2.16.0): групи з добірок, по кілька порад, кожна — з позначкою й переходом до пояснення. @param {ReturnType<typeof simulate>} m @param {number} i */
+function stageTips(m, i) {
+  return stageTipPlan(m.scen, m.flags, m.stages.length)[i] || [];
+}
+
+/** @param {ReturnType<typeof simulate>} m @param {number} i */
+function stageTipsHtml(m, i) {
+  const groups = stageTips(m, i);
+  const all = groups.flatMap((g) => g.tips);
+  if (!all.length) return '';
+  const done = new Set(S().done);
+  const k = all.filter((t) => done.has(`t_${t.id}`)).length;
+  return `<details class="sim-all sim-tips" id="sim-tips"${tipsOpen ? ' open' : ''}>
+    <summary>${icon('i-bulb')}<span id="sim-tips-s">${tipsText(all.length, k)}</span></summary>
+    ${groups.map((g) => `<h4 class="sim-h4"><a href="${groupHref(g.key, g.g)}">${esc(ALL_TIP_GROUPS[g.g].label)}</a> <span class="muted">· ${esc(SET_LABEL[g.key])} · усього ${g.all}</span></h4>
+      <ul class="sim-check">${g.tips.map((t) => `<li class="sim-tip"><label class="sim-ck"><input type="checkbox" data-simdone="t_${esc(t.id)}"${done.has(`t_${t.id}`) ? ' checked' : ''}><span>${esc(t.t)}</span></label><a class="sim-tip-a" href="${tipHref(t.id)}" aria-label="Як саме: ${esc(t.t)}">${icon('i-chev')}</a></li>`).join('')}</ul>`).join('')}
+  </details>`;
+}
+
+/** @param {number} n @param {number} k */
+function tipsText(n, k) {
+  return `Перевірені поради до етапу: ${n} · зроблено ${k}`;
 }
 
 /** @param {number} n @param {number} k @param {number} prev */
@@ -312,8 +343,15 @@ function bindForm() {
     for (const st of m.stages.slice(0, i)) for (const a of st.all) if (!done.has(a.id) && !own.some((o) => o.id === a.id)) prevIds.add(a.id);
     const sEl = document.getElementById('sim-all-s');
     if (sEl) sEl.textContent = allText(own.length, own.filter((a) => done.has(a.id)).length, prevIds.size);
+    const tips = stageTips(m, i).flatMap((g) => g.tips);
+    const tEl = document.getElementById('sim-tips-s');
+    if (tEl) tEl.textContent = tipsText(tips.length, tips.filter((t) => done.has(`t_${t.id}`)).length);
   });
-  out?.addEventListener('toggle', (e) => { if (/** @type {HTMLElement} */ (e.target).id === 'sim-all') allOpen = /** @type {HTMLDetailsElement} */ (e.target).open; }, true);
+  out?.addEventListener('toggle', (e) => {
+    const el = /** @type {HTMLDetailsElement} */ (e.target);
+    if (el.id === 'sim-all') allOpen = el.open;
+    if (el.id === 'sim-tips') tipsOpen = el.open;
+  }, true);
   const f = /** @type {HTMLInputElement|null} */ (document.getElementById('sim-file'));
   f?.addEventListener('change', () => {
     const file = f.files && f.files[0];

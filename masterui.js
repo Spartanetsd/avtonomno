@@ -2,6 +2,8 @@
 // Екрани «Майстер предків»: сім напрямів, уроки зі схемою, кроками й джерелами.
 
 import { DIRS, DIR_ORDER, LESSONS, LESSON_BY_ID, lessonsOf } from './master.js';
+import { relTips } from './tipsui.js';
+import { tipsForLesson } from './links.js';
 import { BY_ID } from './solutions.js';
 import { esc, icon, note, pageHead, sourcesList, empty } from './ui.js';
 
@@ -51,6 +53,8 @@ function listBody(only) {
 
 /** @param {URLSearchParams} q @returns {View} */
 function listView(q) {
+  // 2.16.0: запит із загального пошуку
+  if (q.has('q')) ms.q = (q.get('q') || '').slice(0, 80);
   const dir = q.get('d');
   const only = dir && dir in DIRS ? /** @type {keyof typeof DIRS} */ (dir) : null;
   return {
@@ -105,6 +109,7 @@ function lessonView(id) {
     </section>
     <section class="sec">${note('caution', 'Обмеження', '', `<ul>${l.limits.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`)}</section>
     <section class="sec"><h2>Типові помилки</h2><ul class="ms-err">${l.mistakes.map((x) => `<li>${icon('i-close')}<span>${esc(x)}</span></li>`).join('')}</ul></section>
+    ${relTips(tipsForLesson(l.id), 'Перевірені поради до уроку')}
     ${sol ? `<section class="sec"><h2>У бібліотеці рішень</h2><a class="card mini" href="#/s/${sol.id}"><span class="mini-t">${esc(sol.title)}</span><span class="muted">${esc('result' in sol ? sol.result : '')}</span>${icon('i-chev', 'end')}</a></section>` : ''}
     <section class="sec"><h2>Джерела</h2>${sourcesList(l.src)}</section>
     ${prev || next ? `<nav class="rows ms-nav" aria-label="Інші уроки напряму">

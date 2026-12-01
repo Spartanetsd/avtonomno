@@ -5,6 +5,7 @@ import { SOURCES } from './data.js';
 import { SYMPTOMS, EMERGENCY } from './safety.js';
 import { AID, AID_FIRST, AID_FIRST_SOURCES, AID_KIT, AID_KIT_SOURCES, AID_MORE } from './aid.js';
 import { on, esc, icon, note, pageHead, sourcesList } from './ui.js';
+import { topicGroups } from './links.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
 /** @typedef {import('./aid.js').AidTopic} AidTopic */
@@ -76,6 +77,7 @@ function aidView() {
     <div class="rows">
       <a class="row" href="#/bag">${icon('i-bag')}<span>Тривожна валізка — там теж є аптечка</span>${icon('i-chev', 'end')}</a>
       <a class="row" href="#/safety">${icon('i-shield')}<span>Безпека: заборони й небезпечні міфи</span>${icon('i-chev', 'end')}</a>
+      ${topicGroups('aid').map((g) => `<a class="row" href="${g.href}">${icon('i-list')}<span>Поради: ${esc(g.label.toLowerCase())} · ${g.n}</span>${icon('i-chev', 'end')}</a>`).join('')}
     </div>
     ${note('info', 'Потренуйтеся наживо', 'Реанімацію й турнікет запам’ятовують руки, а не очі. Пройдіть очний курс домедичної допомоги — тоді ці кроки спрацюють і в стресі.')}
     <p class="hint">Застосунок не замінює медиків. Телефонуйте 103 або 112 і виконуйте вказівки диспетчера.</p>

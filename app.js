@@ -18,10 +18,13 @@ import { aidScreens } from './aidui.js';
 import { haveToReserveKeys } from './have.js';
 import { haveScreens } from './haveui.js';
 import { simScreens } from './simui.js';
-import { masterScreens } from './masterui.js';
-import { tipsScreens } from './tipsui.js';
+import { masterScreens, searchLessons } from './masterui.js';
+import { tipsScreens, relTips, topicRows } from './tipsui.js';
 import { TIPS, TIPS_LABEL, TIP_GO } from './tips.js';
 import { MYTH_LIST, MYTH_GROUPS } from './myths.js';
+import { situation, pickTips, sitReasons, tipHref, mythsForNeed, tipsForSol, searchAll, topicGroups, SET_LABEL, SET_OF_TIP } from './links.js';
+import { PROBLEMS } from './have.js';
+import { DIRS, LESSONS } from './master.js';
 import './tools.js';
 
 /** @typedef {{title:string, html:string, tab:string, after?:() => void}} View */
@@ -171,6 +174,7 @@ function viewHome() {
       <a class="mod" href="#/have">${icon('i-kit')}<span class="mod-t">Що маю</span><span class="mod-s">рішення з наявного</span></a>
       <a class="mod" href="#/72">${icon('i-hourglass')}<span class="mod-t">До 14 діб</span><span class="mod-s">план дій і запасів</span></a>
       <a class="mod" href="#/master">${icon('i-hammer')}<span class="mod-t">Майстер предків</span><span class="mod-s">уроки з джерелами</span></a>
+      <a class="mod myth" href="#/tips/myths">${icon('i-alert')}<span class="mod-t">Небезпечні міфи</span><span class="mod-s">${MYTH_LIST.length} ${plural(MYTH_LIST.length, 'розвінчання', 'розвінчання', 'розвінчань')}: чого не робити</span></a>
     </nav>
     ${stateCard(d, c)}
     ${readyHtml(readiness(d, c), true)}
@@ -250,6 +254,7 @@ const MODES = [
  */
 function viewNeed(need, q) {
   const c = ctx();
+  const d = store.get();
   const mode = /** @type {import('./types').Mode} */ (['5', '30', 'long'].includes(q.get('m') || '') ? q.get('m') : '30');
   const meta = NEEDS[need];
   const alerts = stateAlerts(c).filter((a) => a.need === need);
@@ -261,13 +266,35 @@ function viewNeed(need, q) {
     : r.none
       ? `<div class="none-art">${picImg('empty-none', 'pic-e')}</div>${note('caution', 'Безпечного рішення не знайдено', r.noneText)}`
       : r.items.map((it, i) => recCard(it, i === 0 && r.items.length > 1)).join('');
+  // 2.16.0: решта придатних варіантів — згорнуто, щоб не заступати три найкращі
+  const more = r.irrelevant || r.none ? [] : r.more;
+  const moreHtml = more.length
+    ? `<details class="card fold recs-more"><summary>${icon('i-layers')}<span>Ще ${more.length} ${plural(more.length, 'варіант', 'варіанти', 'варіантів')} для вас</span></summary>
+        <ul class="mini-recs">${more.map((it) => `<li><a href="#/s/${it.sol.id}"><b>${esc(it.sol.title)}</b><span class="muted">${esc(minutes(it.sol.prepMin))} · ${esc(costText(it.sol.cost, it.costNow))}</span></a></li>`).join('')}</ul>
+      </details>` : '';
   const help = r.wouldHelp.length ? `<p class="hint">${icon('i-info')} Більше варіантів, якщо є: ${esc(r.wouldHelp.join('; '))}. <a href="#/res">Оновити резерв</a></p>` : '';
   const signs = signsFor(need, c);
   const tips = TIPS[need];
   const tipsText = tips ? `${tips.length} ${plural(tips.length, 'перевірена порада', 'перевірені поради', 'перевірених порад')}, ${TIPS_LABEL[need] || esc(meta.label.toLowerCase())}` : '';
-  const blocked = r.blocked.length
-    ? `<details class="card fold"><summary>${icon('i-alert')}<span>Не рекомендовано зараз (${r.blocked.length})</span></summary>
-        <ul class="blocked">${r.blocked.map((b) => `<li><a href="#/s/${b.sol.id}">${esc(b.sol.title)}</a><span>${esc(b.why)}</span></li>`).join('')}</ul></details>` : '';
+  // 2.16.0: поради саме для вас — з усієї добірки, за станом людини
+  const sit = situation(d, { season: c.season, alarm: inShelter(), mode, hour: new Date().getHours() });
+  const forYou = tips && !r.irrelevant ? pickTips(/** @type {import('./links.js').SetKey} */ (need), sit, 5, new Set(r.items.map((it) => it.sol.id))) : [];
+  const why = sitReasons(sit);
+  const forYouHtml = forYou.length ? `<section class="card for-you" aria-labelledby="fy-h">
+      <h2 id="fy-h">Поради саме для вас</h2>
+      <p class="fy-why">${why.length ? `${icon('i-target')}<span>Враховано: ${esc(why.join(' · '))}</span>` : `${icon('i-info')}<span>Стан не вказано — це головні поради. <a href="#/state">Вказати стан</a></span>`}</p>
+      <ol class="tlinks">${forYou.map((t) => `<li><a href="${tipHref(t.id)}"><span>${esc(t.t)}</span>${icon('i-chev', 'end')}</a></li>`).join('')}</ol>
+    </section>` : '';
+  // Небезпечні міфи — окремою кнопкою; у «Не рекомендовано» лишаються лише недоступні зараз рішення
+  const myths = mythsForNeed(need);
+  const mythBtn = myths.length ? `<a class="card myth-btn" href="#/tips/myths?need=${need}">${icon('i-alert')}<span class="mb-t"><b>Небезпечні міфи: ${myths.length}</b><span>Чого не робити, навіть якщо радять</span></span>${icon('i-chev', 'end')}</a>` : '';
+  const realBlocked = r.blocked.filter((b) => !('myth' in b.sol));
+  const blocked = realBlocked.length
+    ? `<details class="card fold"><summary>${icon('i-alert')}<span>Не рекомендовано зараз (${realBlocked.length})</span></summary>
+        <ul class="blocked">${realBlocked.map((b) => `<li><a href="#/s/${b.sol.id}">${esc(b.sol.title)}</a><span>${esc(b.why)}</span></li>`).join('')}</ul></details>` : '';
+  const dir = LESSON_DIR[need];
+  const nLessons = dir ? LESSONS_IN(dir) : 0;
+  const calc = CALC_FOR[need];
   return {
     title: meta.title,
     tab: 'home',
@@ -283,16 +310,32 @@ function viewNeed(need, q) {
     ${seg('mode', MODES, mode, 'Скільки є часу')}
     <h2 class="h2">Найкращі варіанти для вас</h2>
     <div class="recs" aria-live="polite">${recs}</div>
+    ${moreHtml}
     ${help}
+    ${forYouHtml}
     ${signs}
+    ${mythBtn}
     ${blocked}
     <div class="rows">
       ${tips ? `<a class="row" href="#/tips/${need}">${icon('i-list')}<span>${tipsText}</span>${icon('i-chev', 'end')}</a>` : ''}
       ${HAVE_FOR[need] ? `<a class="row" href="#/have/${HAVE_FOR[need]}">${icon('i-kit')}<span>Підібрати з того, що є під рукою</span>${icon('i-chev', 'end')}</a>` : ''}
+      ${dir && nLessons ? `<a class="row" href="#/master?d=${dir}">${icon('i-hammer')}<span>Уроки «Майстра предків»: ${esc(DIRS[dir].label.toLowerCase())} · ${nLessons}</span>${icon('i-chev', 'end')}</a>` : ''}
+      ${calc ? `<a class="row" href="${calc.href}">${icon('i-calc')}<span>${esc(calc.t)}</span>${icon('i-chev', 'end')}</a>` : ''}
       <a class="row" href="#/all?need=${need}">${icon('i-book')}<span>Усі рішення: ${esc(meta.label.toLowerCase())}</span>${icon('i-chev', 'end')}</a>
     </div>`,
   };
 }
+
+/** Напрям «Майстра предків» для потреби (2.16.0). @type {Partial<Record<import('./types').Need, keyof typeof DIRS>>} */
+const LESSON_DIR = { heat: 'heat', food: 'food', water: 'water', energy: 'light', cool: 'nature', hygiene: 'water' };
+/** @param {keyof typeof DIRS} dir */
+const LESSONS_IN = (dir) => LESSONS.filter((l) => l.dir === dir).length;
+/** Калькулятор до потреби (2.16.0). @type {Partial<Record<import('./types').Need, {href:string, t:string}>>} */
+const CALC_FOR = {
+  energy: { href: '#/calc/battery', t: 'Калькулятор: на скільки вистачить павербанка чи станції' },
+  water: { href: '#/calc/water', t: 'Калькулятор: запас води на кілька діб' },
+  food: { href: '#/calc/heat', t: 'Калькулятор: скільки енергії, щоб закип’ятити воду' },
+};
 
 /**
  * Картка рекомендації. Перша — «Найкраще зараз» із першими кроками.
@@ -409,12 +452,14 @@ function viewSolution(id) {
     </section>
     <section class="sec">${note(s.risk === 'caution' ? 'caution' : 'info', 'Обмеження та ризики', '', `<ul>${s.limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${c.vulnerable && s.vulnerableRisk ? `<p><b>Для вразливих людей:</b> ${esc(s.vulnerableRisk)}</p>` : ''}`)}</section>
     ${alt ? `<section class="sec"><h2>Безпечна альтернатива</h2><a class="card mini" href="#/s/${alt.id}"><span class="mini-t">${esc(alt.title)}</span><span class="muted">${esc(s.altText)}</span>${icon('i-chev', 'end')}</a></section>` : ''}
+    ${relTips(tipsForSol(s.id), 'Перевірені поради до рішення')}
     <section class="sec"><h2>Фізичний принцип</h2><p>${esc(s.physics.text)}</p>
       ${ph ? `<a class="row" href="#/physics/${ph.id}">${icon('i-atom')}<span>Пояснює фізика: ${esc(ph.name)} · ${esc(ph.topic)}</span>${icon('i-chev', 'end')}</a>` : ''}
     </section>
     <section class="sec"><h2>Джерела</h2>${sourcesList(s.sources)}</section>`,
   };
 }
+
 
 /** Підказка під кроками: скільки виконано й похвала наприкінці. @param {number} n @param {number} total */
 function stepsStatus(n, total) {
@@ -457,6 +502,8 @@ function viewLibrary(q) {
   const qn = q.get('need');
   if (qn && qn in NEEDS) lib.need = qn;
   if (q.get('now') === '1') lib.onlyNow = true;
+  // 2.16.0: пошук можна передати в адресі — як у добірках порад і «Майстрі предків»
+  if (q.has('q')) lib.q = (q.get('q') || '').slice(0, 80);
   return {
     title: 'Усі рішення',
     tab: 'home',
@@ -492,11 +539,41 @@ function libResults() {
   const secHtml = secs.length ? `<div class="rows sec-hits" aria-label="Розділи">${secs.map((x) => x.href
     ? `<a class="row" href="${x.href}">${icon(x.icon)}<span>${esc(x.title)}</span>${icon('i-chev', 'end')}</a>`
     : `<button class="row" type="button" data-act="tool" data-v="${x.tool}">${icon(TOOL_ICON[/** @type {'light'|'breathe'|'signal'|'cpr'} */ (x.tool)])}<span>${esc(x.title)}</span>${icon('i-chev', 'end')}</button>`).join('')}</div>` : '';
-  if (!res.length) return secHtml || empty('empty-search', 'Нічого не знайдено', 'Спробуйте інше слово або приберіть фільтри. Ми поруч.');
-  return `${secHtml}<p class="count">Знайдено: ${res.length}</p><div class="list">${res.map((s) => {
+  const allHtml = everythingHtml(lib.q);
+  if (!res.length) return secHtml + allHtml || empty('empty-search', 'Нічого не знайдено', 'Спробуйте інше слово або приберіть фільтри. Ми поруч.');
+  return `${secHtml}${allHtml}${allHtml ? '<h2 class="h2">Рішення</h2>' : ''}<p class="count">Знайдено: ${res.length}</p><div class="list">${res.map((s) => {
     if ('myth' in s) return `<a class="card item myth" href="#/s/${s.id}"><div class="rec-top">${riskBadge('danger')}<span class="badge plain">${esc(NEEDS[s.need].label)}</span></div><h3>${esc(s.title)}</h3><p class="muted">Чому ні — і що робити замість</p></a>`;
     return `<a class="card item" href="#/s/${s.id}"><div class="rec-top">${levelBadge(s.level)}${riskBadge(s.risk)}<span class="badge plain">${esc(NEEDS[s.need].label)}</span></div><h3>${esc(s.title)}</h3><p class="muted">${esc(s.problem)}</p><ul class="meta"><li>${icon('i-clock')}<span>${minutes(s.prepMin)}</span></li><li>${dots(s.difficulty)}</li></ul></a>`;
   }).join('')}</div>`;
+}
+
+/**
+ * Пошук по всьому (2.16.0): поради й міфи всіх добірок, уроки, рецепти «Що маю». Найкращі зверху, решта — за посиланнями.
+ * @param {string} q
+ */
+function everythingHtml(q) {
+  const f = searchAll(q);
+  if (!f) return '';
+  const blocks = [];
+  if (f.tips.length) {
+    const qs = encodeURIComponent(q.trim());
+    blocks.push(`<section class="lib-all" aria-labelledby="la-tips"><h2 class="h2" id="la-tips">Поради й міфи <span class="muted">· ${f.tips.length}</span></h2>
+      <ul class="tlinks">${f.tips.slice(0, 5).map(({ t, key }) => `<li><a href="${tipHref(t.id)}"><span>${esc(t.t)}<small>${esc(SET_LABEL[key])}</small></span>${icon('i-chev', 'end')}</a></li>`).join('')}</ul>
+      ${f.tips.length > 5 ? `<div class="chips la-sets">${Object.entries(f.counts).map(([k, n]) => `<a class="chip" href="#/tips/${k}?q=${qs}"><span>${esc(SET_LABEL[/** @type {import('./links.js').SetKey} */ (k)])} · ${n}</span></a>`).join('')}</div>` : ''}
+    </section>`);
+  }
+  if (f.lessons.length) {
+    blocks.push(`<section class="lib-all" aria-labelledby="la-ls"><h2 class="h2" id="la-ls">Уроки «Майстра предків» <span class="muted">· ${f.lessons.length}</span></h2>
+      <ul class="tlinks">${f.lessons.slice(0, 3).map((l) => `<li><a href="#/master/${l.id}"><span>${esc(l.title)}<small>${esc(DIRS[l.dir].label)}</small></span>${icon('i-chev', 'end')}</a></li>`).join('')}</ul>
+      ${f.lessons.length > 3 ? `<a class="linkbtn" href="#/master?q=${encodeURIComponent(q.trim())}">Усі уроки за запитом · ${f.lessons.length}</a>` : ''}
+    </section>`);
+  }
+  if (f.recipes.length) {
+    blocks.push(`<section class="lib-all" aria-labelledby="la-hv"><h2 class="h2" id="la-hv">«Що маю» <span class="muted">· ${f.recipes.length}</span></h2>
+      <ul class="tlinks">${f.recipes.slice(0, 3).map((x) => `<li><a href="#/have/${x.prob}"><span>${esc(x.title)}<small>${esc(PROBLEMS[/** @type {keyof typeof PROBLEMS} */ (x.prob)]?.label || '')}</small></span>${icon('i-chev', 'end')}</a></li>`).join('')}</ul>
+    </section>`);
+  }
+  return blocks.join('');
 }
 
 /** @param {boolean} filters */
@@ -538,7 +615,8 @@ function viewSeason(s) {
     <h2 class="h2">Головні завдання</h2>
     <ol class="tasks">${se.tasks.map((t) => `<li class="card task"><h3>${esc(t.t)}</h3><div class="links">${t.ids.map((id) => BY_ID.get(id)).filter(Boolean).map((x) => x ? `<a class="pill" href="#/s/${x.id}">${esc(x.title)}${icon('i-chev')}</a>` : '').join('')}</div></li>`).join('')}</ol>
     <h2 class="h2">Попередження сезону</h2>
-    ${se.warn.map((w) => note('caution', '', w)).join('')}`,
+    ${se.warn.map((w) => note('caution', '', w)).join('')}
+    ${topicRows(topicGroups(`season:${s}`), 'Перевірені поради сезону')}`,
   };
 }
 

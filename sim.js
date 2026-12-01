@@ -275,7 +275,7 @@ export function simulate(s) {
   };
   const list = stagesFor(H.d);
   const stages = list.map((t, i) => stageAt(i, t, { s, sc, water, sources, loose, roomC, vulnerable, flags, H, last: list.length - 1, foodDays, medsDays }));
-  return { ok: errors.length === 0, errors, scen: sc, horizon: H, water, sources, loose, roomC, vulnerable, foodDays, medsDays, stages };
+  return { ok: errors.length === 0, errors, scen: sc, horizon: H, water, sources, loose, roomC, vulnerable, foodDays, medsDays, stages, flags };
 }
 
 /**
