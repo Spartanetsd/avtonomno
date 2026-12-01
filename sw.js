@@ -5,7 +5,7 @@
 // з кожною версією коду. Нова картинка дозберігається сама (кеш доповнюється лише відсутніми),
 // а замінили наявну — збільште PICS_CACHE.
 
-const VERSION = 'avtonomno-v2.15.0';
+const VERSION = 'avtonomno-v2.16.0';
 const PICS_CACHE = 'avtonomno-pics-v1';
 const PREFIX = 'avtonomno-';
 
@@ -47,6 +47,7 @@ const CORE = [
   './lessons-water.js',
   './tips.js', './tips-energy.js', './tips-shelter.js', './tips-food.js', './tips-water.js', './tips-hygiene.js', './tips-cool.js', './myths.js',
   './tipsui.js',
+  './links.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
